@@ -17,6 +17,10 @@ clients.
 
 ## Running the OPC UA browsing tool:
 
+This version requires Mako with the **full OPC UA 0.16.1** stack enabled.
+It has been tested with the native Windows Mako 4.3 build (BAS 7104).
+The minimal OPC UA resource package is not the browser's release target.
+
 To run this tool, you must use the Mako Server as the [OPC UA foundation](https://realtimelogic.com/ba/opcua/index.html). Begin by downloading and installing the Mako Server specific to your platform. You can find the download and installation instructions [here](https://makoserver.net/download/overview/)
 
 
@@ -36,8 +40,8 @@ To run the application, follow these steps:
    ```
       >mako -l::opcua-browser.zip
 
-      Mako Server. Version 3.9
-      BAS lib 5453. Build date: Jun  6 2023
+      Mako Server. Version 4.3
+      BAS lib 7104. Build date: Dec  5 2026
       Copyright (c) Real Time Logic.
 
       Mounting /D/mako/mako.zip
@@ -78,6 +82,21 @@ Check out the following slideshow, which demonstrates the step-by-step process o
 
 ## Configuration file
 
+By default, the bundled demo listens on `opc.tcp://localhost:4841` and accepts
+anonymous login, `admin` / `admin`, or a user certificate and its PEM private
+key. It is a local demonstration server; its certificate login checks the
+certificate format, not a production trust list. Set `uaServer=false` in
+`mako.conf` to disable the demo when connecting to another server.
+
+Client and demo-server certificates are generated with `opcua.app_cert` on
+first startup and retained under `cert/opcua-browser` in Mako's home directory.
+That directory must be writable. No private keys are included in the archive.
+To supply your own identity, set both `certificate` and `key` in `uaClient`
+or `uaServer`. Custom `uaServer` configuration must include its application
+name, URI, endpoints, security policies, and user identity token policies.
+If you change the generated identity's application URI or server hostname,
+remove its cached certificate/key pair while Mako is stopped so it is regenerated.
+
 The OPC UA client application utilizes a logging configuration and
 retrieves user information from a Mako configuration file. The following example shows a configuration file:
 
@@ -104,18 +123,44 @@ For more information on the configuration file, please refer to the [Mako server
 ## Building the OPC UA Browser from sources:
 
 The OPC UA browser must be assembled using the following:
-- [NodeJS](https://nodejs.org/) (min version 16.16.0)
+- [NodeJS](https://nodejs.org/) (version 18 or later; acceptance tests require 22 or later)
 - [Vue.js](https://vuejs.org/)
 - [Pinia](https://pinia.vuejs.org/)
 
 Install Node.JS, the additional tools are installed using the first command below:
 
 ```
-npm install
+npm ci
 npm run create-zip
 ```
 
 The second command should produce `opcua-browser.zip`
+
+The pinned `opcua-client-0.11.0.tgz` supplies the existing Vue UI's TypeScript
+types and HTTP client. The Lua backend uses Mako's OPC UA 0.16.1 stack through
+the application's JSON/WebSocket proxy; the package does not bundle an old
+Lua OPC UA stack.
+
+### Windows acceptance test
+
+Build and package, then run the archive with the new Windows Mako executable:
+
+```bat
+npm run type-check
+npm run create-zip
+mako.exe -lopc::opcua-browser.zip
+```
+
+Open `http://localhost/opc/` (use the HTTP port printed by Mako), select
+`opc.tcp://localhost:4841`, click **Get endpoints**, select a policy and token,
+then **Login**. Expand RootFolder, Objects, Variables and select Double.
+The Value attribute should show `1000000.000001`. ByteString should show
+`AQIDBA==` (base64).
+
+The existing `src/utils/__tests__` suites use a separate external OPC UA
+server. For local release acceptance, also check username and certificate
+login, a rejected password followed by a successful retry, concurrent browsers,
+and application reload with an active connection.
 
 # Additional commands you may find helpful.
 

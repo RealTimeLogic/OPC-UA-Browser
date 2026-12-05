@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, Ref, computed } from 'vue'
 import * as OPCUA from 'opcua-client'
-import { createUaClient }  from "../utils/ua_client_proxy"
+import { createUaClient, disconnectUaClient }  from "../utils/ua_client_proxy"
 import { Modal } from 'bootstrap';
 
 import { uaApplication, LogMessageType, ConnectionParams} from '../stores/UaState'
@@ -31,6 +31,7 @@ const password: Ref<string> = ref('')
 const selectedEndpointIdx: Ref<number | undefined> = ref(undefined)
 const selectedTokenIdx: Ref<number | undefined> = ref(undefined)
 const certificateFile: Ref<File | undefined> = ref(undefined)
+const privateKeyFile: Ref<File | undefined> = ref(undefined)
 
 const modal: Ref<HTMLDivElement> | Ref<null> = ref(null)
 const connectButton: Ref<HTMLButtonElement> | Ref<null> = ref(null)
@@ -40,9 +41,9 @@ async function fillSecurePolicies(endpointUrl: string, newRequest: boolean = fal
     clearLocalStorages();
   }
   window.localStorage.setItem('localEndpointUrl', endpointUrl);
+  const server = createUaClient(endpointUrl, uaApplication().opcuaWebSockURL())
   try {
     endpoints.value = []
-    const server = createUaClient(endpointUrl, uaApplication().opcuaWebSockURL())
 
     await server.hello(endpointUrl)
     await server.openSecureChannel(10000, OPCUA.SecurePolicyUri.None, OPCUA.MessageSecurityMode.None)
@@ -71,6 +72,8 @@ async function fillSecurePolicies(endpointUrl: string, newRequest: boolean = fal
     }
   } catch (err: unknown) {
     uaApplication().onMessage(LogMessageType.Error, err instanceof Error ? err.message : String(err))
+  } finally {
+    await disconnectUaClient(server).catch(() => {})
   }
 }
 
@@ -91,6 +94,7 @@ async function connectEndpoint(): Promise<boolean> {
       break
     case OPCUA.UserTokenType.Certificate: {
       identity = await certificateFile.value?.text()
+      secret = await privateKeyFile.value?.text()
       break
     }
   }
@@ -109,7 +113,7 @@ async function connectEndpoint(): Promise<boolean> {
   }
 
   // Save to local storage
-  if (identity !== undefined && secret !== undefined) {
+  if (tokenType.TokenType === OPCUA.UserTokenType.UserName && identity !== undefined && secret !== undefined) {
     window.localStorage.setItem('localUser', identity);
     window.localStorage.setItem('localPass', secret);
   }
@@ -152,15 +156,19 @@ const selected = computed(() => {
   if (endpoint.TokenType === OPCUA.UserTokenType.Anonymous)
     return true;
 
-  if (endpoint.TokenType === OPCUA.UserTokenType.UserName && userName.value !== '' && userName.value !== '')
+  if (endpoint.TokenType === OPCUA.UserTokenType.UserName && userName.value !== '' && password.value !== '')
     return true;
 
-  if (endpoint.TokenType === OPCUA.UserTokenType.Certificate && certificateFile.value !== undefined)
+  if (endpoint.TokenType === OPCUA.UserTokenType.Certificate && certificateFile.value !== undefined && privateKeyFile.value !== undefined)
     return true;
 
   return false
 });
 
+
+function onSelectedKey(evt: Event) {
+  privateKeyFile.value = (evt.target as HTMLInputElement).files?.item(0) ?? undefined
+}
 
 async function onSelectedCert(evt: Event) {
   const file = (evt.target as HTMLInputElement).files?.item(0)
@@ -371,6 +379,13 @@ function truncate(str: string) {
                               class="form-control"
                               type="file"
                               :onchange="onSelectedCert"
+                            />
+                            <label class="form-label" :for="'private-key-' + eidx">User private key (PEM)</label>
+                            <input
+                              :id="'private-key-' + eidx"
+                              class="form-control"
+                              type="file"
+                              @change="onSelectedKey"
                             />
                           </div>
                         </label>

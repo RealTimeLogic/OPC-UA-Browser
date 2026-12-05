@@ -22,6 +22,7 @@ export class RtlProxyClient implements UaClient {
   private _reset(e: Error) {
     for (const request of this.Requests.entries()) {
       const val = request[1]
+      clearTimeout(val.timeout)
       val.reject(e)
     }
     this.WebSock = null
@@ -58,11 +59,11 @@ export class RtlProxyClient implements UaClient {
           const resp = JSON.parse(msg.data)
           const request = this.Requests.get(resp.id)
           if (!request) return
+          clearTimeout(request.timeout)
+          this.Requests.delete(resp.id)
           if (resp.Error) {
-            request.reject(new Error(resp.Error))
+            request.reject(new Error(String(resp.Error)))
           } else {
-            clearTimeout(request.timeout)
-            this.Requests.delete(resp.id)
             request.resolve(resp.Data)
           }
         } catch(e) {
@@ -102,7 +103,8 @@ export class RtlProxyClient implements UaClient {
         resolve: resolve,
         reject: reject,
         timeout: setTimeout(() => {
-          reject('timeout')
+          this.Requests.delete(requestId)
+          reject(new Error('OPC UA request timed out'))
         }, 30000)
       }
       this.Requests.set(requestId, requestData)
@@ -237,7 +239,7 @@ export class RtlProxyClient implements UaClient {
   public async read(nodeId: string | string[]): Promise<ReadData> {
     const request = {
       Read: {
-        NodeId: nodeId.toString()
+        NodeId: nodeId
       }
     }
     return this.sendRequest(request) as Promise<ReadData>
@@ -259,4 +261,9 @@ export function createUaClient(endpointUrl: string, wsUrl: string): UaClient {
   }
 
   return srv
+}
+
+export async function disconnectUaClient(client: UaClient): Promise<void> {
+  if (client instanceof RtlProxyClient) await client.disconnect()
+  else await client.closeSecureChannel()
 }

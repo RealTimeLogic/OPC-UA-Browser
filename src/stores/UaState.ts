@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { createUaClient } from '../utils/ua_client_proxy'
+import { createUaClient, disconnectUaClient } from '../utils/ua_client_proxy'
 import * as OPCUA from "opcua-client"
 
 export type AttributeValueType = {
@@ -84,7 +84,7 @@ export const uaApplication = defineStore('uaApplication', () => {
 
   const messagesLog = ref<LogEntryType[]>([])
 
-  const messages = computed(() => messagesLog.value.reverse())
+  const messages = computed(() => messagesLog.value)
 
   function onMessage(type: LogMessageType, e: Error | string) {
     const msg = e instanceof Error ? e.message : e
@@ -99,8 +99,11 @@ export const uaApplication = defineStore('uaApplication', () => {
   const connected = computed(() => server.value != undefined)
 
   async function connect(endpoint: ConnectionParams) {
+    const previous = server.value
+    server.value = undefined
+    if (previous) await disconnectUaClient(previous).catch(() => {})
+    const srv = createUaClient(endpoint.EndpointUrl, uaApplication().opcuaWebSockURL())
     try {
-      const srv = createUaClient(endpoint.EndpointUrl, uaApplication().opcuaWebSockURL())
 
       onMessage(LogMessageType.Info, 'Connecting to endpoint ' + endpoint.EndpointUrl + ' with profile ' + endpoint.TransportProfileUri)
       await srv.hello(endpoint.EndpointUrl, endpoint.TransportProfileUri)
@@ -116,7 +119,7 @@ export const uaApplication = defineStore('uaApplication', () => {
       onMessage(LogMessageType.Info, 'Creating session')
       await srv.createSession('opcua web session', 3600000)
 
-      onMessage(LogMessageType.Info, 'Logging to OPCUA server:' + endpoint.Token.Identity + ' with policy ' + endpoint.Token.TokenPolicy.PolicyId)
+      onMessage(LogMessageType.Info, 'Logging in with policy ' + endpoint.Token.TokenPolicy.PolicyId)
       await srv.activateSession(
         endpoint.Token.TokenPolicy,
         endpoint.Token.Identity,
@@ -128,6 +131,7 @@ export const uaApplication = defineStore('uaApplication', () => {
       root.value.nodes = []
     } catch (e: unknown) {
       onMessage(LogMessageType.Error, e instanceof Error ? e.message : String(e))
+      await disconnectUaClient(srv).catch(() => {})
     }
   }
 

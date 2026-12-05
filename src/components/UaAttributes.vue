@@ -30,15 +30,16 @@ function variantTypesToString(value: OPCUA.VariantTypes, type: OPCUA.VariantType
 
   case OPCUA.VariantType.ByteString: {
     const s = value as string
-    return s ? btoa(s) : ''
+    return s ?? ''
   }
   case OPCUA.VariantType.DateTime:
     return new Date(value as number * 1000).toUTCString()
 
   case OPCUA.VariantType.QualifiedName: {
-    const v = value as OPCUA.QualifiedName
-    if (v.Ns) {
-      return `${v.Ns}:${v.Name}`
+    const v = value as OPCUA.QualifiedName & { ns?: number }
+    const ns = v.ns ?? v.Ns
+    if (ns) {
+      return `${ns}:${v.Name}`
     }
     return v.Name ?? ''
   }
@@ -88,8 +89,8 @@ function attributeValueToString(value: OPCUA.DataValue): string {
     </colgroup>
     <thead>
       <tr>
-        <th>Value</th>
         <th>Attribute</th>
+        <th>Value</th>
         <th>Type</th>
       </tr>
     </thead>

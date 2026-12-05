@@ -19,6 +19,7 @@ coverage
 
 /cypress/videos/
 /cypress/screenshots/
+tests/
 
 # Editor directories and files
 .vscode/*

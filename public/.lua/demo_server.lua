@@ -107,6 +107,8 @@ local function createServerConfig(loadconf)
       {
         policyId = "username",
         tokenType = 1, -- ua.UserTokenType.UserName
+        -- Encrypt username tokens with the same explicit policy on every endpoint.
+        securityPolicyUri = "http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256",
       },
       {
         policyId = "x509",

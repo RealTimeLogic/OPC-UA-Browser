@@ -1,10 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import {
   MessageSecurityMode,
+  OpcuaError,
   SecurePolicyUri,
+  StatusCode,
   type EndpointDescription
 } from 'opcua-client'
-import { getConnectionOptions, getGatewayUrl, isSupportedEndpoint } from '../ua_client'
+import { getConnectionErrorMessage, getConnectionOptions, getGatewayUrl, isSupportedEndpoint } from '../ua_client'
+
+describe('OPC UA connection errors', () => {
+  it('shows rejected credentials even when the service error has no message', () => {
+    const error = new OpcuaError(StatusCode.BadUserAccessDenied)
+    expect(error.message).toBe('')
+    expect(getConnectionErrorMessage(error)).toBe('BadUserAccessDenied (0x801f0000)')
+  })
+
+  it('preserves a service error explanation with its status', () => {
+    const error = new OpcuaError(StatusCode.BadIdentityTokenInvalid, 'Username empty')
+    expect(getConnectionErrorMessage(error)).toBe('BadIdentityTokenInvalid (0x80200000): Username empty')
+  })
+
+  it('preserves transport errors and non-Error failures', () => {
+    expect(getConnectionErrorMessage(new Error('Connection refused'))).toBe('Connection refused')
+    expect(getConnectionErrorMessage('Invalid endpoint')).toBe('Invalid endpoint')
+  })
+})
 
 describe('OPC UA WebSocket gateway client', () => {
   it('uses the Mako gateway directly during development', () => {

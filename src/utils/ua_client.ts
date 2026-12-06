@@ -1,7 +1,9 @@
 import {
   type ConnectOptions,
   MessageSecurityMode,
+  OpcuaError,
   SecurePolicyUri,
+  StatusCode,
   connect,
   type UaClient,
   type EndpointDescription,
@@ -9,6 +11,16 @@ import {
 } from 'opcua-client'
 
 type GatewayLocation = Pick<Location, 'host' | 'protocol'>
+
+// OPC UA service errors can carry a status code with an empty Error.message.
+export function getConnectionErrorMessage (error: unknown): string {
+  if (error instanceof OpcuaError) {
+    const status = StatusCode[error.Code] ?? 'OPC UA error'
+    const code = `0x${error.Code.toString(16).padStart(8, '0')}`
+    return `${status} (${code})${error.message ? ': ' + error.message : ''}`
+  }
+  return error instanceof Error && error.message ? error.message : String(error)
+}
 
 export function getGatewayUrl (
   location: GatewayLocation = window.location,

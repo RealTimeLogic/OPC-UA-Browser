@@ -5,7 +5,7 @@ import {
   regenerateClientIdentity,
   type ClientIdentity
 } from '../utils/client_identity'
-import { createUaClient, isSupportedEndpoint } from '../utils/ua_client'
+import { createUaClient, getConnectionErrorMessage, isSupportedEndpoint } from '../utils/ua_client'
 import { EndpointDescription, MessageSecurityMode, UaClient, SecurePolicyUri, UserTokenType, getPolicyName, getMessageModeName } from 'opcua-client'
 
 interface Props {
@@ -83,8 +83,7 @@ export default function ConnectionDialog({ onClose }: Props) {
           console.warn('Failed to close the client:', closeError)
         }
       }
-      const msg = err instanceof Error ? err.message : String(err)
-      setError(msg)
+      setError(getConnectionErrorMessage(err))
     } finally {
       setLoading(false)
     }
@@ -153,8 +152,7 @@ export default function ConnectionDialog({ onClose }: Props) {
           console.warn('Failed to close the selected endpoint client:', closeError)
         }
       }
-      const msg = err instanceof Error ? err.message : String(err)
-      setError(msg)
+      setError(getConnectionErrorMessage(err))
     } finally {
       setLoading(false)
     }
@@ -181,7 +179,7 @@ export default function ConnectionDialog({ onClose }: Props) {
       URL.revokeObjectURL(url)
       setIdentityStatus(identityDescription(identity))
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(getConnectionErrorMessage(err))
     } finally {
       setIdentityLoading(false)
     }
@@ -195,7 +193,7 @@ export default function ConnectionDialog({ onClose }: Props) {
       const identity = await regenerateClientIdentity()
       setIdentityStatus(`New certificate generated: ${identityDescription(identity)}`)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(getConnectionErrorMessage(err))
     } finally {
       setIdentityLoading(false)
     }

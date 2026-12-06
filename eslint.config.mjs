@@ -1,29 +1,50 @@
-import eslint from '@eslint/js';
-import eslintConfigPrettier from 'eslint-config-prettier';
-import eslintPluginVue from 'eslint-plugin-vue';
-import globals from 'globals';
-import typescriptEslint from 'typescript-eslint';
 
-export default typescriptEslint.config(
-  { ignores: ['*.d.ts', '**/coverage', '**/dist'] },
+import tseslintParser from "@typescript-eslint/parser";
+import tseslintPlugin from "@typescript-eslint/eslint-plugin";
+
+export default [
   {
-    extends: [
-      eslint.configs.recommended,
-      ...typescriptEslint.configs.recommended,
-      ...eslintPluginVue.configs['flat/recommended'],
+    ignores: [
+      "dist",
+      "create-archive.js",
+      ".eslintrc.cjs",
+      "vite.config.ts",
+      "node_modules",
+      "bin",
+      "public",
     ],
-    files: ['**/*.{ts,vue}'],
+  },
+  {
+    files: ["src/**/*.{ts,tsx,js,jsx}"],
     languageOptions: {
-      ecmaVersion: 'latest',
-      sourceType: 'module',
-      globals: globals.browser,
+      parser: tseslintParser,
       parserOptions: {
-        parser: typescriptEslint.parser,
+        ecmaVersion: 2022,
+        sourceType: "module",
+        ecmaFeatures: {
+          jsx: true,
+        },
+      },
+      globals: {
+        window: "readonly",
+        document: "readonly",
+        console: "readonly",
+        process: "readonly",
+        setTimeout: "readonly",
+        clearTimeout: "readonly",
+        Buffer: "readonly",
+        require: "readonly",
+        module: "readonly",
       },
     },
+    plugins: {
+      "@typescript-eslint": tseslintPlugin,
+    },
     rules: {
-      // your rules
+      ...tseslintPlugin.configs.recommended.rules,
+      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/ban-ts-comment": "off",
+      "@typescript-eslint/no-unused-vars": "warn",
     },
   },
-  eslintConfigPrettier
-);
+];

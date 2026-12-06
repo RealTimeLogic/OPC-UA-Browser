@@ -15,11 +15,11 @@ node_modules
 dist
 dist-ssr
 coverage
+test-results
 *.local
 
 /cypress/videos/
 /cypress/screenshots/
-tests/
 
 # Editor directories and files
 .vscode/*

@@ -1,27 +1,10 @@
-local ua = require("opcua.api")
-ua.assertVersion("0.16.1")
+mako.createloader(io)
 
-local copy = require("opcua.tools").copy
-local configured, config = pcall(require, "loadconf")
-if not configured then config = {} end
+require("opcua.ws.dir").insert()
+trace("OPC UA browser WebSocket gateway ready")
 
--- Each application owns its configuration and connections.
-clientConfig = copy(config.uaClient or io:dofile(".opcua_client_config", _ENV))
-clientConfig.io = clientConfig.io or _G.io
-appreq("certificate")(clientConfig, "client")
-ua.clientConfig(clientConfig)
-
-connections = {}
-local demoServer
-function onunload()
-   for socket, client in pairs(connections) do
-      socket:close()
-      if client ~= true then pcall(client.disconnect, client) end
-   end
-   if demoServer then demoServer:shutdown() end
+local success, runServer = pcall(require, "demo_server")
+if success then
+   trace("Starting demo server")
+   ba.socket.event(runServer)
 end
-
-if config.uaServer ~= false then
-   demoServer = appreq("demo_server")(config)
-end
-trace("OPC UA browser ready (", ua.Version.Version, ")")

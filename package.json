@@ -1,6 +1,6 @@
 {
   "name": "opcua-browser",
-  "version": "0.16.1-152",
+  "version": "0.16.3-157",
   "private": true,
   "engines": {
     "npm": ">=8.0.0",
@@ -23,7 +23,7 @@
   "dependencies": {
     "@realtimelogic/opcua-ui": "file:./realtimelogic-opcua-ui-0.1.0.tgz",
     "bootstrap": "^5.3.6",
-    "opcua-client": "file:./opcua-client-0.16.1-152.tgz",
+    "opcua-client": "file:./opcua-client-0.16.3-157.tgz",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-router-dom": "^7.13.2",

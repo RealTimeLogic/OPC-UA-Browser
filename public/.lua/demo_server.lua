@@ -13,6 +13,7 @@ local fmt = string.format
 local traceD = ua.trace.dbg
 local traceI = ua.trace.inf
 local traceE = ua.trace.err
+local demoServer = {}
 
 local function runServer(sock, config)
   local errOn = config.logging.services.errOn
@@ -53,17 +54,8 @@ local function runServer(sock, config)
 end
 
 local function createServerConfig(loadconf)
-  local endpointUrl = os.getenv("OPCUA_ENDPOINT_URL")
-  if not endpointUrl then
-    traceI("OPCUA_ENDPOINT_URL is not set, using default")
-
-    local hostname = loadconf.host
-    if not hostname then
-      hostname = "localhost"
-    end
-
-    endpointUrl="opc.tcp://"..hostname..":4841"
-  end
+  local hostname = loadconf.host or "localhost"
+  local endpointUrl = "opc.tcp://"..hostname..":4841"
 
   local serverConfig = {
     -- Application name
@@ -138,7 +130,7 @@ local function createServerConfig(loadconf)
   return serverConfig
 end
 
-local function run(srv)
+function demoServer.start(srvSock)
   traceI("Start OPCUA server")
 
   local checkConfig = require("opcua.config")
@@ -203,19 +195,30 @@ local function run(srv)
 
   infOn = serverConfig.logging.services.infOn
 
-  if infOn then traceI("Binding server on port "..url.port) end
-  local srvSock = ba.socket.bind(url.port)
-
-  while true do
-    if infOn then traceI("Waiting for connection...") end
-    local clientSock = srvSock:accept()
-    if not clientSock then
-      break
+  local endpoint = serverConfig.endpoints[1]
+  if not srvSock then
+    if infOn then traceI("Binding server on port "..endpoint.listenPort) end
+    local bindErr
+    srvSock, bindErr = ba.socket.bind(endpoint.listenPort)
+    if not srvSock then
+      error(fmt("Cannot bind OPC UA demo server on port %d: %s", endpoint.listenPort, tostring(bindErr)))
     end
-
-    if infOn then traceI("New connection from "..clientSock:peername()) end
-    clientSock:event(runServer, "s", serverConfig)
   end
+  traceI("Ready endpoint: "..endpoint.endpointUrl)
+
+  local function accept(listener)
+    while true do
+      if infOn then traceI("Waiting for connection...") end
+      local clientSock = listener:accept()
+      if not clientSock then
+        break
+      end
+
+      if infOn then traceI("New connection from "..clientSock:peername()) end
+      clientSock:event(runServer, "s", serverConfig)
+    end
+  end
+  srvSock:event(accept, "r")
 end
 
-return run
+return demoServer

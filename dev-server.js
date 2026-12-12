@@ -49,7 +49,7 @@ function main() {
   console.log(`[DevServer] Starting Mako server using binary: ${config.makoBinary}`);
   makoProcess = spawn(
     config.makoBinary,
-    ['-c', 'mako.conf', '-l::public', '-lserver::../opcua-server'],
+    ['-c', 'mako.conf', '-l::public', `-lserver::${path.resolve(__dirname, '../opcua-server')}`],
     { env, stdio: 'inherit' }
   );
   handleChild(makoProcess, 'Mako');

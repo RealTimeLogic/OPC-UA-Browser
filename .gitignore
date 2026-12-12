@@ -1,6 +1,9 @@
 # Project files
 opcua-browser.zip
 
+# Private development material and temporary files.
+/tests/
+
 # Logs
 logs
 *.log

@@ -34,6 +34,7 @@ function probeGateway (): Promise<string | null> {
         'Connection: Upgrade',
         'Upgrade: websocket',
         'Sec-WebSocket-Version: 13',
+        'Sec-WebSocket-Protocol: opcua+uacp',
         `Sec-WebSocket-Key: ${key}`,
         `Origin: http://localhost:${browserPort}`,
         '',
@@ -49,6 +50,10 @@ function probeGateway (): Promise<string | null> {
       const status = headers.split('\r\n', 1)[0]
       if (!/^HTTP\/1\.[01] 101\b/.test(status)) {
         finish(`WebSocket upgrade returned ${status}`)
+        return
+      }
+      if (!/(?:^|\r\n)sec-websocket-protocol:[ \t]*opcua\+uacp[ \t]*(?:\r\n|$)/i.test(headers)) {
+        finish('WebSocket upgrade did not select the opcua+uacp subprotocol')
         return
       }
       finish(null)

@@ -5,12 +5,17 @@ backend exposes `/ws/`, identifies UACP from the initial binary `HELF` message,
 reads its target `opc.tcp://` URL, connects to that server, and forwards UACP
 chunks without modifying them.
 
+In production, the browser resolves the gateway under the page's deployment
+path. For example, `https://example.com/opcua/browser/` uses
+`wss://example.com/opcua/browser/ws/`. A reverse proxy must forward this path
+to the backend's `/ws/` endpoint.
+
 The old JSON command protocol and the server-side `opcua_client.lsp` client are
 not used.
 
 ## Current protocol support
 
-- WebSocket payload: `opcua+uacp`, detected from the initial `HELF` message
+- WebSocket subprotocol: `opcua+uacp`
 - Target transport: `opc.tcp`
 - OPC UA security policy: `SecurityPolicy#None`
 - Message security mode: `None`
@@ -19,8 +24,7 @@ not used.
 
 The connection sequence is performed in the browser:
 
-1. Open WebSocket `/ws/`. The subprotocol header is temporarily omitted for
-   compatibility with Mako releases that cannot return it in the upgrade.
+1. Open WebSocket `/ws/` with the `opcua+uacp` subprotocol.
 2. Send UACP `HEL` containing the target OPC UA endpoint URL.
 3. Exchange `ACK`, `OPN`, and OPC UA service messages as binary WebSocket
    frames.

@@ -2,6 +2,20 @@ import { test, expect } from '@playwright/test'
 import { UserTokenType } from 'opcua-client'
 const config = require('../test-config')
 
+test('resolves the production gateway under the browser deployment path', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForFunction(() => (window as any).getGatewayUrl)
+
+  const gatewayUrl = await page.evaluate(() => {
+    window.history.replaceState(null, '', '/opcua/browser/?view=browse#objects')
+    return (window as any).getGatewayUrl(undefined, false)
+  })
+
+  const expectedUrl = new URL('/opcua/browser/ws/', page.url())
+  expectedUrl.protocol = 'ws:'
+  expect(gatewayUrl).toBe(expectedUrl.href)
+})
+
 test('connects through the opcua+uacp WebSocket gateway', async ({ page }) => {
   await page.goto('/')
   await page.waitForFunction(() => (window as any).createUaClient)
